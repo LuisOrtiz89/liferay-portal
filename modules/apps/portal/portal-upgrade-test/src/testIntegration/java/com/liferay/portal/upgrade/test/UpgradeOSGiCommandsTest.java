@@ -136,14 +136,14 @@ public class UpgradeOSGiCommandsTest {
 			JSONArray stepsJSONArray = edgeJSONObject.getJSONArray("steps");
 
 			_assertStepJSONObject(
-				TestPostUpgradeStep.class, 2, null,
+				TestPostUpgradeStep.class, "customChange", 2, null,
 				stepsJSONArray.getJSONObject(2));
 			_assertStepJSONObject(
-				TestPreUpgradeStep.class, 0, null,
+				TestPreUpgradeStep.class, "customChange", 0, null,
 				stepsJSONArray.getJSONObject(0));
 			_assertStepJSONObject(
-				TestUpgradeProcess.class, 1, UpgradeOSGiCommandsTest.class,
-				stepsJSONArray.getJSONObject(1));
+				TestUpgradeProcess.class, "customChange", 1,
+				UpgradeOSGiCommandsTest.class, stepsJSONArray.getJSONObject(1));
 
 			Assert.assertEquals(
 				stepsJSONArray.toString(), 3, stepsJSONArray.length());
@@ -196,8 +196,8 @@ public class UpgradeOSGiCommandsTest {
 			JSONArray stepsJSONArray = edgeJSONObject.getJSONArray("steps");
 
 			_assertStepJSONObject(
-				DummyUpgradeStep.class, 0, UpgradeOSGiCommandsTest.class,
-				stepsJSONArray.getJSONObject(0));
+				DummyUpgradeStep.class, "noop", 0,
+				UpgradeOSGiCommandsTest.class, stepsJSONArray.getJSONObject(0));
 
 			Assert.assertEquals(
 				"1.0.0", edgeJSONObject.getString("toSchemaVersion"));
@@ -228,6 +228,8 @@ public class UpgradeOSGiCommandsTest {
 					"AccountGroupAccountEntryRelUpgradeProcess",
 				stepJSONObject.getString("className"));
 
+			_assertOperationsJSONArray("customChange", stepJSONObject);
+
 			_assertSourceJSONObject(
 				"com.liferay.account.internal.upgrade.registry." +
 					"AccountServiceUpgradeStepRegistrator",
@@ -239,6 +241,9 @@ public class UpgradeOSGiCommandsTest {
 				"com.liferay.portal.kernel.upgrade.UpgradeProcessFactory#" +
 					"dropTables",
 				stepJSONObject.getString("className"));
+
+			_assertOperationsJSONArray("customChange", stepJSONObject);
+
 			Assert.assertEquals(1, stepJSONObject.getInt("position"));
 
 			_assertSourceJSONObject(
@@ -248,6 +253,35 @@ public class UpgradeOSGiCommandsTest {
 
 			Assert.assertEquals(
 				stepsJSONArray.toString(), 2, stepsJSONArray.length());
+
+			jsonObject = _describe("--full", "com.liferay.adaptive.media.web");
+
+			moduleJSONObject = _getModuleJSONObject(jsonObject);
+
+			edgeJSONObject = _getEdgeJSONObject(
+				moduleJSONObject.getJSONArray("edges"), "0.0.0", "1.0.2");
+
+			Assert.assertEquals(
+				"initialization", edgeJSONObject.getString("origin"));
+
+			stepsJSONArray = edgeJSONObject.getJSONArray("steps");
+
+			stepJSONObject = stepsJSONArray.getJSONObject(0);
+
+			Assert.assertEquals(
+				DummyUpgradeStep.class.getName(),
+				stepJSONObject.getString("className"));
+
+			_assertOperationsJSONArray("noop", stepJSONObject);
+
+			Assert.assertEquals(
+				"com.liferay.adaptive.media.web.internal.upgrade.registry." +
+					"AMWebUpgradeStepRegistrator",
+				stepJSONObject.getString("sourceClassName"));
+			Assert.assertEquals(25, stepJSONObject.getInt("sourceLineNumber"));
+
+			Assert.assertEquals(
+				stepsJSONArray.toString(), 1, stepsJSONArray.length());
 		}
 		finally {
 			_releaseLocalService.deleteRelease(release);
@@ -593,6 +627,17 @@ public class UpgradeOSGiCommandsTest {
 				"The upgrade of module " + bundleSymbolicName + " failed"));
 	}
 
+	private void _assertOperationsJSONArray(
+		String expectedOp, JSONObject stepJSONObject) {
+
+		JSONArray operationsJSONArray = stepJSONObject.getJSONArray(
+			"operations");
+
+		Assert.assertEquals(
+			"[{\"op\":\"" + expectedOp + "\"}]",
+			operationsJSONArray.toString());
+	}
+
 	private void _assertRecovered(
 		String bundleSymbolicName, String expectedSchemaVersion) {
 
@@ -625,12 +670,14 @@ public class UpgradeOSGiCommandsTest {
 	}
 
 	private void _assertStepJSONObject(
-		Class<?> expectedClass, int expectedPosition,
+		Class<?> expectedClass, String expectedOp, int expectedPosition,
 		Class<?> expectedSourceClass, JSONObject stepJSONObject) {
 
 		Assert.assertEquals(
 			expectedClass.getName(), stepJSONObject.getString("className"));
-		Assert.assertTrue(stepJSONObject.isNull("operations"));
+
+		_assertOperationsJSONArray(expectedOp, stepJSONObject);
+
 		Assert.assertEquals(
 			expectedPosition, stepJSONObject.getInt("position"));
 
