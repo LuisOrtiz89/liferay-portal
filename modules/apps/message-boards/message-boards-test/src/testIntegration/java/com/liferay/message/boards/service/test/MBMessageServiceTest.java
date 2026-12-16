@@ -8,6 +8,7 @@ package com.liferay.message.boards.service.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.constants.MBMessageConstants;
+import com.liferay.message.boards.exception.NoSuchCategoryException;
 import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.exception.NoSuchThreadException;
 import com.liferay.message.boards.model.MBCategory;
@@ -126,6 +127,37 @@ public class MBMessageServiceTest {
 			outEmailAddress, outCustom, outServerName, outServerPort, outUseSSL,
 			outUserName, outPassword, allowAnonymous, mailingListActive,
 			serviceContext);
+	}
+
+	@Test
+	@TestInfo("LPD-121189")
+	public void testAddMessage() throws Exception {
+		User user = _users[0];
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			ServiceContext serviceContext =
+				ServiceContextTestUtil.getServiceContext(
+					_group, user.getUserId());
+
+			MBMessage message = MBMessageServiceUtil.addMessage(
+				_group.getGroupId(), _category.getCategoryId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				MBMessageConstants.DEFAULT_FORMAT, new ArrayList<>(), false,
+				0.0, false, serviceContext);
+
+			Assert.assertEquals(_group.getGroupId(), message.getGroupId());
+
+			Assert.assertThrows(
+				NoSuchCategoryException.class,
+				() -> MBMessageServiceUtil.addMessage(
+					TestPropsValues.getGroupId(), _category.getCategoryId(),
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(),
+					MBMessageConstants.DEFAULT_FORMAT, new ArrayList<>(), false,
+					0.0, false, serviceContext));
+		}
 	}
 
 	@Test
