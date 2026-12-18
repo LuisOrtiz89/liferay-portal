@@ -452,14 +452,10 @@ public class DLFileShortcutLocalServiceImpl
 			FileEntry fileEntry, ServiceContext serviceContext)
 		throws PortalException {
 
-		String[] assetTagNames = _assetTagLocalService.getTagNames(
-			DLFileEntryConstants.getClassName(), fileEntry.getFileEntryId());
-
-		_assetTagLocalService.checkTags(
-			serviceContext.getUserId(), serviceContext.getScopeGroupId(),
-			assetTagNames);
-
-		serviceContext.setAssetTagNames(assetTagNames);
+		serviceContext.setAssetTagNames(
+			_assetTagLocalService.getTagNames(
+				DLFileEntryConstants.getClassName(),
+				fileEntry.getFileEntryId()));
 	}
 
 	protected long getFolderId(long companyId, long folderId) {
